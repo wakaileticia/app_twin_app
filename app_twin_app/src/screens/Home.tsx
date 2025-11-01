@@ -6,9 +6,11 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   StyleSheet,
+  Alert,
 } from 'react-native';
 import api from '../services/api';
 import { useNavigation } from '@react-navigation/native';
+import { VictoryLine, VictoryChart, VictoryTheme } from 'victory-native';
 
 interface SensorReading {
   id: number;
@@ -17,6 +19,7 @@ interface SensorReading {
   unit: string;
   status: string;
   timestamp: string;
+  history?: { timestamp: string; value: number }[];
 }
 
 const HomeScreen = () => {
@@ -41,13 +44,17 @@ const HomeScreen = () => {
       setReadings(res.data);
     } catch (error) {
       console.error('Erro ao buscar leituras:', error);
+      Alert.alert('Erro', 'Não foi possível carregar os sensores.');
     } finally {
       setLoading(false);
     }
   };
 
+  // Atualização automática a cada 5s
   useEffect(() => {
     fetchData();
+    const interval = setInterval(fetchData, 5000);
+    return () => clearInterval(interval);
   }, []);
 
   // Exibir 5 sensores por vez
@@ -63,6 +70,7 @@ const HomeScreen = () => {
   const handleNext = () => {
     if (readings.length > 0) {
       setStep((prev) => (prev + 1) % totalSteps);
+      Alert.alert('Atualizado', 'Sensores atualizados com sucesso!');
     }
   };
 
@@ -102,6 +110,23 @@ const HomeScreen = () => {
         <Text style={[styles.status, { color: statusColor(item.status) }]}>
           {fixEncoding(item.status)}
         </Text>
+
+        {/* Mini gráfico de histórico */}
+        {item.history && item.history.length > 0 && (
+          <VictoryChart
+            theme={VictoryTheme.material}
+            width={150}
+            height={80}
+            padding={{ top: 5, bottom: 25, left: 25, right: 5 }}
+          >
+            <VictoryLine
+              data={item.history}
+              x="timestamp"
+              y="value"
+              style={{ data: { stroke: statusColor(item.status), strokeWidth: 2 } }}
+            />
+          </VictoryChart>
+        )}
       </TouchableOpacity>
     );
   };
